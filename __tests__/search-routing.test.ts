@@ -136,7 +136,7 @@ describe('the research offer', () => {
     expect(posts()).toEqual([{ query: 'why do deals die', answer: true, route: 'research' }])
   })
 
-  it('an optimize-only key is not asked: it gets the reason and the key line, and sends one search', async () => {
+  it('an outbound-preset key is not asked: it gets the reason and the key line, and sends one search', async () => {
     const io = await withKey({ searchResult: offered(), scopes: OPTIMIZE_SCOPES }, true)
     const r = await cli(io, 'search', 'why do deals die')
     expect(r.code).toBe(0)

@@ -161,7 +161,7 @@ describe('grade', () => {
     const r = await cli(io, 'grade', write(io, 'd.txt', 'Hello'))
     expect(r.code).toBe(4)
     expect(r.stderr).toContain('This credential is missing the messages:execute permission, so it cannot grade.')
-    expect(r.stderr).not.toContain('cannot optimize')
+    expect(r.stderr).not.toContain('cannot write messages')
   })
 })
 
@@ -325,13 +325,13 @@ describe('runs and run', () => {
   it('lists the runs this computer made, newest first, and says the list is from this computer', async () => {
     const io = await signedIn({ optimizeResult: { ok: true, message: 'better', run_id: KNOWN_RUN } })
     expect((await cli(io, 'runs')).stdout).toContain('No runs yet in Acme from this computer.')
-    expect((await cli(io, 'optimize', write(io, 'a.txt', 'Hi'), '--channel', 'linkedin')).code).toBe(0)
+    expect((await cli(io, 'outbound', write(io, 'a.txt', 'Hi'), '--channel', 'linkedin')).code).toBe(0)
     expect((await cli(io, 'grade', write(io, 'b.txt', 'Hi'))).code).toBe(0)
     expect((await cli(io, 'prompt', write(io, 'p.md', 'Write an email.'), '--no-wait')).code).toBe(0)
     const r = await cli(io, 'runs')
     expect(r.code).toBe(0)
     const rows = r.stdout.split('\n').filter((l) => /^(opt_|[0-9a-f]{8}-)/.test(l))
-    expect(rows.map((l) => l.replace(/\d{4}-\d\d-\d\d \d\d:\d\d/, 'WHEN'))).toEqual([`${PROMPT_RUN}  WHEN  prompt`, `${GRADE_RUN}  WHEN  grade`, `${KNOWN_RUN}  WHEN  optimize linkedin`])
+    expect(rows.map((l) => l.replace(/\d{4}-\d\d-\d\d \d\d:\d\d/, 'WHEN'))).toEqual([`${PROMPT_RUN}  WHEN  prompt`, `${GRADE_RUN}  WHEN  grade`, `${KNOWN_RUN}  WHEN  outbound linkedin`])
     expect(flat(r.stdout)).toContain('Runs made from this computer. A run made in the console or an AI client is not listed here')
     expect(r.stdout).toContain('Open one: amdahl run <run-id>')
     fits80(r.stdout)
@@ -631,7 +631,7 @@ describe('sent and feedback ask at a terminal', () => {
 
   it('asks only for what the command line left out, and takes the channel from the run, the recipient or the provider', async () => {
     const io = await signedIn({ optimizeResult: { ok: true, message: 'better', run_id: KNOWN_RUN } })
-    await cli(io, 'optimize', write(io, 'a.txt', 'Hi'), '--channel', 'linkedin')
+    await cli(io, 'outbound', write(io, 'a.txt', 'Hi'), '--channel', 'linkedin')
     io.answers = ['8', '']
     const r = await cli(io, 'sent', KNOWN_RUN, '--recipient', 'https://www.linkedin.com/in/dana-x')
     expect(r.code).toBe(0)
@@ -812,7 +812,7 @@ describe('review fixes from the QA round', () => {
 
   it('sent: an email-shaped recipient means email, before the run\'s channel and the provider; a LinkedIn profile means linkedin', async () => {
     const io = await signedIn({ optimizeResult: { ok: true, message: 'better', run_id: KNOWN_RUN } })
-    await cli(io, 'optimize', write(io, 'a.txt', 'Hi'), '--channel', 'linkedin')
+    await cli(io, 'outbound', write(io, 'a.txt', 'Hi'), '--channel', 'linkedin')
     // The run was a LinkedIn message; the person answers lemlist and gives an email address: it went out as email.
     io.answers = ['', 'dana@acme.com', '']
     const r = await cli(io, 'sent', KNOWN_RUN)
@@ -821,7 +821,7 @@ describe('review fixes from the QA round', () => {
     expect(r.stderr).toContain('Reporting: lemlist, email, sent as returned.')
     // The reverse: an email run, a LinkedIn profile as the recipient: linkedin_message.
     const io2 = await signedIn({ optimizeResult: { ok: true, message: 'better', run_id: KNOWN_RUN } })
-    await cli(io2, 'optimize', write(io2, 'a.txt', 'Hi'), '--channel', 'email')
+    await cli(io2, 'outbound', write(io2, 'a.txt', 'Hi'), '--channel', 'email')
     io2.answers = ['', '']
     const r2 = await cli(io2, 'sent', KNOWN_RUN, '--recipient', 'https://www.linkedin.com/in/dana-x')
     expect(r2.code).toBe(0)
@@ -1254,7 +1254,7 @@ describe('0.5.0: cold QA findings and the empty-search reason', () => {
     expect(grade).toContain('A run does not keep its grade')
     // End to end: an optimize run opened with `run` says nothing of a grade.
     const io = await signedIn({ optimizeResult: { ok: true, message: 'Hi Dana, quick note about pricing.', run_id: KNOWN_RUN } })
-    await cli(io, 'optimize', write(io, 'a.txt', 'Hi Dana, quick note about pricing.'))
+    await cli(io, 'outbound', write(io, 'a.txt', 'Hi Dana, quick note about pricing.'))
     server!.options.optimizeResult = undefined
     const r = await cli(io, 'run', KNOWN_RUN)
     expect(r.stdout).not.toContain('does not keep its grade')

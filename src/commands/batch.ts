@@ -1,6 +1,6 @@
 // src/commands/batch.ts
 //
-// `amdahl optimize --list <file>`: rewrite a whole list of messages in one
+// `amdahl outbound --list <file>`: rewrite a whole list of messages in one
 // batch, through POST /api/platform/v1/messages/optimize/batch, then read it
 // back from GET /messages/optimize/batches/:id until it completes.
 //
@@ -524,8 +524,8 @@ function withLine(err: unknown, list: ListFile): unknown {
 }
 
 /**
- * `amdahl optimize --list <file>` (and `--batch <id>`, `--no-wait`). `defaults`
- * are the optimize flags as request fields.
+ * `amdahl outbound --list <file>` (and `--batch <id>`, `--no-wait`). `defaults`
+ * are the command's flags as request fields.
  */
 export async function optimizeList(ctx: Ctx, requested: Record<string, unknown>): Promise<number> {
   let defaults = requested
@@ -533,11 +533,11 @@ export async function optimizeList(ctx: Ctx, requested: Record<string, unknown>)
   const listPath = str(flags.list)
   const resume = str(flags.batch)
   if (typeof flags.list === 'string' && !listPath) throw usageError('--list needs a file.')
-  if (typeof flags.batch === 'string' && !resume) throw usageError('--batch needs a batch id: a UUID like the one `amdahl optimize --list` printed.')
+  if (typeof flags.batch === 'string' && !resume) throw usageError('--batch needs a batch id: a UUID like the one `amdahl outbound --list` printed.')
   if (!listPath && !resume) throw usageError('Give a list with --list <file>, or a batch id with --batch <id>.')
   if (resume && flags['no-wait'] === true) throw usageError('--no-wait does nothing with --batch: it only queues a new list.')
   if (resume && !BATCH_ID.test(resume)) {
-    throw usageError('--batch needs a batch id: a UUID like the one `amdahl optimize --list` printed.')
+    throw usageError('--batch needs a batch id: a UUID like the one `amdahl outbound --list` printed.')
   }
   const forFlag = str(flags.for)
   if (typeof flags.for === 'string' && !forFlag) throw usageError('--for needs a tool.', `One of: ${SEND_TO_IDS.join(', ')}.`)
@@ -549,7 +549,7 @@ export async function optimizeList(ctx: Ctx, requested: Record<string, unknown>)
   if (plan) defaults = { ...defaults, channel: defaults.channel ?? plan.channel }
   // The command that reads a batch again. The import file needs the tool, and its channel when the tool takes both.
   const forPart = plan ? ` --for ${plan.preset.id}${plan.preset.channels.length > 1 ? ` --channel ${plan.channel}` : ''}` : ''
-  const pickUpFor = (batchId: string) => amdahlCommand(`optimize ${listPath ? `--list ${shellWord(listPath, ctx.io.platform)} ` : ''}--batch ${batchId}${forPart}`)
+  const pickUpFor = (batchId: string, command = 'outbound') => amdahlCommand(`${command} ${listPath ? `--list ${shellWord(listPath, ctx.io.platform)} ` : ''}--batch ${batchId}${forPart}`)
   if (list?.ignored?.length) {
     const shown = list.ignored.slice(0, 6).join(', ')
     const more = list.ignored.length > 6 ? ` and ${list.ignored.length - 6} more` : ''
@@ -589,7 +589,8 @@ export async function optimizeList(ctx: Ctx, requested: Record<string, unknown>)
     if (!id) throw new CliError('no_batch_id', 'Amdahl accepted the list but sent no batch id.', EXIT.general)
     const pickUp = pickUpFor(id)
     if (flags['no-wait'] === true) {
-      out.result({ ...first, ok: true }, `Queued ${count(list.items.length, 'message')} as batch ${id}.\nGet the results: ${pickUp}`)
+      // This line is on stdout, so under the old name it keeps the old name: a script may parse it.
+      out.result({ ...first, ok: true }, `Queued ${count(list.items.length, 'message')} as batch ${id}.\nGet the results: ${pickUpFor(id, ctx.oldName)}`)
       return EXIT.ok
     }
     out.info(`Queued ${count(list.items.length, 'message')} as batch ${id}.`)
@@ -611,7 +612,7 @@ export async function optimizeList(ctx: Ctx, requested: Record<string, unknown>)
   const contexts = list ? withDefaults(list.items, defaults).map((item) => item.context) : []
   const path = writeResults(list, id, items, ctx.io.cwd, force, contexts, pickUpFor(id))
   const done = items.length - failed
-  out.info(`${done} of ${count(items.length, 'message')} optimized${failed ? `, ${failed} failed` : ''}.`)
+  out.info(`${done} of ${count(items.length, 'message')} written${failed ? `, ${failed} failed` : ''}.`)
   const incomplete = incompleteListLine(items)
   if (incomplete) out.info(incomplete)
   out.result({}, `Results: ${path}`)

@@ -10,7 +10,7 @@
 //   GET  /api/platform/v1/cli/key-requests/:requestId    getKeyRequestStatus
 //   GET  /api/team/:businessId/mcp-keys                  mcpKeys.list
 //   POST /api/platform/v1/messages/optimize              via request()
-//   POST /api/platform/v1/messages/optimize/batch        via request() (optimize --list)
+//   POST /api/platform/v1/messages/optimize/batch        via request() (outbound --list)
 //   GET  /api/platform/v1/messages/optimize/batches/:id  via request()
 //   POST /api/platform/v1/messages/optimize/runs/:id/feedback  via request() (feedback)
 //   GET  /api/platform/v1/messages/optimize/runs/:id     via request() (run)
@@ -128,7 +128,7 @@ export type CreateCliKeyRequestInput =
   | {
       action: 'create'
       name: string
-      /** Omitted when no `--preset` was given: the server picks the default (Search and optimize). */
+      /** Omitted when no `--preset` was given: the server picks the default (`mcp_optimize`). */
       bundle_name?: McpKeyBundleName
       expires_in_days: CliKeyExpiresInDays
       /** sha256 hex of the full key. The key itself never leaves the device. */

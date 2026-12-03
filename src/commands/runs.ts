@@ -47,9 +47,12 @@ function emptyRunsLines(ctx: Ctx, owner: ReturnType<typeof currentOwner>): strin
   const where = ctx.profile?.workspace.name ? ` in ${ctx.profile.workspace.name}` : owner.key ? ` with the key ${owner.key}...` : ''
   const lines = wrap(`No runs yet${where} from this computer.`)
   if (others > 0) lines.push(...wrap(`${count(others, 'run')} from this computer ${others === 1 ? 'was' : 'were'} made in another workspace or with another key. Switch with ${amdahlCommand('workspace use <slug>')}.`))
-  lines.push(...wrap(`${amdahlCommand('optimize draft.md')} makes one, and it is listed here.`))
+  lines.push(...wrap(`${amdahlCommand('outbound draft.md')} makes one, and it is listed here.`))
   return lines
 }
+
+/** A run's kind as a person reads it. The file and `--json` keep `optimize`, which older versions and scripts read. */
+const kindWord = (kind: RunRecord['kind']) => (kind === 'optimize' ? 'outbound' : kind)
 
 /** `amdahl runs [--limit <n>]`. */
 export async function runs(ctx: Ctx): Promise<number> {
@@ -71,7 +74,7 @@ export async function runs(ctx: Ctx): Promise<number> {
     out.result({}, emptyRunsLines(ctx, owner).join('\n'))
     return EXIT.ok
   }
-  const row = (r: RunRecord) => `${r.run_id}  ${minute(r.created_at)}  ${r.kind.padEnd(9)}${r.channel ?? ''}`.trimEnd()
+  const row = (r: RunRecord) => `${r.run_id}  ${minute(r.created_at)}  ${kindWord(r.kind).padEnd(9)}${r.channel ?? ''}`.trimEnd()
   const more = all.length > shown.length ? [`And ${count(all.length - shown.length, 'older run')} (all of them: add --limit ${all.length}).`] : []
   // A key's runs are its own: say which key, so a list is never read as another workspace's or a sign-in's.
   const whose = owner.key ? ` made with the key ${owner.key}...` : ''

@@ -59,7 +59,7 @@ export interface Halt {
 
 const FAILURES: Record<string, string> = {
   optimizer_timeout: 'took too long',
-  optimizer_error: 'the optimizer hit an error',
+  optimizer_error: 'Outbound hit an error',
   optimizer_unconfigured: 'not set up for this workspace',
   no_message: 'every version failed a check',
   quota_exceeded: 'monthly limit reached',
