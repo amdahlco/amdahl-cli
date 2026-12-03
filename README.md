@@ -27,7 +27,7 @@ In Claude (web or desktop):
    **Always available**, so Claude does not have to search for its tools.
    Under **Tool permissions**, you can also set **Read-only tools** to
    **Always allow**. Writing a message is a write call, so Claude asks before
-   each one unless you also allow the message tool, `optimize_message`
+   each one unless you also allow the message tool, `outbound_message`
    (**Custom**, or **Write/delete tools** set to **Always allow**).
 7. Name the server in your ask: "Use the Amdahl MCP server to write this email
    from my draft: ...". Claude does not call Amdahl for a plain "make this
@@ -530,7 +530,7 @@ server's answer with `ok: false`).
 amdahl grade draft.md --evidence workspace
 ```
 
-`grade` grades a draft and writes nothing (`POST /messages/optimize` with
+`grade` grades a draft and writes nothing (`POST /messages/outbound` with
 `mode: "grade"`). The file is the message; `-` reads stdin; with no file, at a
 terminal, you paste it. It takes `--channel`, `--evidence` and `--context`;
 `--tries` and `--on-unsupported` belong to a rewrite, which a grade is not,
@@ -575,7 +575,7 @@ amdahl prompt --run <id>
 
 `prompt` grades or improves a reusable prompt (the instructions a writer
 follows to write an outbound email to any recipient) by the emails it writes
-(`POST /messages/optimize_prompt`, then `GET /messages/optimize_prompt/:id`).
+(`POST /messages/outbound_prompt`, then `GET /messages/outbound_prompt/:id`).
 One message is for `outbound`: a prompt that names one recipient is refused.
 `--mode improve` (the default) revises the prompt and returns it only when the
 revision wrote better email on recipients held out of the revising; `--mode
@@ -609,7 +609,7 @@ amdahl run 9fd4f2e3-bc8e-436b-86d7-a677a89e8d16
 ```
 
 `run <run-id>` shows one Outbound run you made (`GET
-/messages/optimize/runs/:id`): your draft, then the message Amdahl returned,
+/messages/outbound/runs/:id`): your draft, then the message Amdahl returned,
 what it left out and how much context you sent. Only the person who made a run
 can open it. A grade writes no message, and says so; the API does not return a
 run's grade, so `run` says it is not stored (grade the draft again with
@@ -698,9 +698,9 @@ Ctrl+C stops waiting, not the batch. To pick it up later: amdahl outbound --list
 Results: drafts.optimized.csv
 ```
 
-`--list` sends a whole list as one batch (`POST /messages/optimize/batch`),
+`--list` sends a whole list as one batch (`POST /messages/outbound/batch`),
 which the server runs on spare capacity and never refuses as busy, then
-reads it back (`GET /messages/optimize/batches/:id`) until it completes. A
+reads it back (`GET /messages/outbound/batches/:id`) until it completes. A
 file given without `--list` is still one message, as before.
 
 The list is a CSV file with a header row, or a JSONL file (`.jsonl` or
@@ -911,7 +911,7 @@ Email 2 of 3
 
 `sequence` improves 2 to 10 emails in order. Each email is written as a
 follow-up to the improved emails before it, so email 3 knows what 1 and 2 now
-say. Each email is one run (`POST /messages/optimize`), so a sequence of 4 is
+say. Each email is one run (`POST /messages/outbound`), so a sequence of 4 is
 4 runs. A single message is still `amdahl outbound`.
 
 The file is text or markdown, or `-` for standard input. A line of `---` starts
@@ -1020,7 +1020,7 @@ amdahl sequence --write "Book a first meeting." --leads leads.csv --for instantl
 
 `--leads` writes or improves the whole sequence for each person in the list
 (up to 500; the list needs an email, LinkedIn, or name and company column).
-Email 1 goes to Amdahl as a batch for everyone (`POST /messages/optimize/batch`),
+Email 1 goes to Amdahl as a batch for everyone (`POST /messages/outbound/batch`),
 then email 2 for everyone whose email 1 came back, and so on. Each person's
 email 2 is written as a follow-up to their own email 1, never another person's.
 A person whose email fails stops there.
@@ -1098,7 +1098,7 @@ amdahl sent <run-id> --provider gmail --channel email --sent-as edited --sent-te
 ```
 
 `feedback` says what happened to the message one Outbound run returned
-(`POST /messages/optimize/runs/:id/feedback`). `--evidence` is required:
+(`POST /messages/outbound/runs/:id/feedback`). `--evidence` is required:
 `did_it_myself`, `reported_to_me` or `inferred`. Send at least one of
 `--outcome` (`used`, `used_with_edits`, `not_used`, `unsure`), `--comment`
 (the sender's own words) and `--sent-text` (a file with the text as sent, or

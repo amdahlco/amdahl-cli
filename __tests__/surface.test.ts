@@ -354,7 +354,7 @@ describe('outbound --list', () => {
     writeFileSync(list, 'item_id,message,facts\ndana,"Hi Dana, quick one",Dana runs ops\nsam,"Hi Sam\nsecond line","Sam is new\nSam likes golf"\n')
     const r = await cli(io, 'outbound', '--list', list, '--channel', 'linkedin')
     expect(r.code).toBe(0)
-    expect(sentBody('/api/platform/v1/messages/optimize/batch')).toEqual({
+    expect(sentBody('/api/platform/v1/messages/outbound/batch')).toEqual({
       items: [
         { item_id: 'dana', message: 'Hi Dana, quick one', context: { facts: ['Dana runs ops'] }, channel: 'linkedin' },
         { item_id: 'sam', message: 'Hi Sam\nsecond line', context: { facts: ['Sam is new', 'Sam likes golf'] }, channel: 'linkedin' },
@@ -388,7 +388,7 @@ describe('outbound --list', () => {
     writeFileSync(list, '{"message":"one","evidence":"workspace"}\n\n{"message":"two"}\n')
     const r = await cli(io, 'outbound', '--list', list, '--json', '--evidence', 'off')
     expect(r.code).toBe(0)
-    expect(sentBody('/api/platform/v1/messages/optimize/batch').items).toEqual([
+    expect(sentBody('/api/platform/v1/messages/outbound/batch').items).toEqual([
       { message: 'one', evidence: 'workspace' },
       { message: 'two', evidence: 'off' },
     ])
@@ -425,7 +425,7 @@ describe('outbound --list', () => {
     expect((await cli(io, 'outbound', '--list', list)).stderr).toContain('has no messages.')
     writeFileSync(join(io.cwd, 'x.jsonl'), '{"message":"a"}\nnot json\n')
     expect((await cli(io, 'outbound', '--list', join(io.cwd, 'x.jsonl'))).stderr).toContain('Line 2 of')
-    expect(requests('/messages/optimize/batch')).toEqual([])
+    expect(requests('/messages/outbound/batch')).toEqual([])
   })
 
   it('ignores columns it does not read, names them in one line, and copies them to the results in their original place', async () => {
@@ -435,7 +435,7 @@ describe('outbound --list', () => {
     const r = await cli(io, 'outbound', '--list', list)
     expect(r.code).toBe(0)
     // Only what Amdahl reads is sent: the CRM's own columns are not.
-    expect(sentBody('/api/platform/v1/messages/optimize/batch')).toEqual({
+    expect(sentBody('/api/platform/v1/messages/outbound/batch')).toEqual({
       items: [{ message: 'Hi Dana, quick one', context: { facts: ['Dana runs ops'] } }, { message: 'Hi Sam' }],
     })
     expect(r.stderr).toContain('Kept as they are in the results (not sent to Amdahl): Company, Email, Notes.\n')
@@ -539,7 +539,7 @@ describe('outbound --list', () => {
     const headerless = await cli(io, 'outbound', '--list', list)
     expect(headerless.code).toBe(2)
     expect(headerless.stderr).toContain('needs a "message" column.')
-    expect(requests('/messages/optimize/batch')).toEqual([])
+    expect(requests('/messages/outbound/batch')).toEqual([])
     // Seven ignored columns: six are named, the rest are counted.
     writeFileSync(list, 'a,b,c,d,e,f,g,message\n1,2,3,4,5,6,7,Hi\n')
     expect((await cli(io, 'outbound', '--list', list, '--no-wait')).stderr).toContain('Kept as they are in the results (not sent to Amdahl): a, b, c, d, e, f and 1 more.')
@@ -565,7 +565,7 @@ describe('outbound --list', () => {
     expect(requests(`/batches/${id}`)).toEqual([])
     const picked = await cli(io, 'outbound', '--list', list, '--batch', id)
     expect(picked.code).toBe(0)
-    expect(requests('/messages/optimize/batch')).toHaveLength(1)
+    expect(requests('/messages/outbound/batch')).toHaveLength(1)
     expect(readFileSync(join(io.cwd, 'd.optimized.csv'), 'utf8')).toContain('better: a')
     // With no list, the items go to <id>.optimized.jsonl here.
     expect((await cli(io, 'outbound', '--batch', id)).stdout).toBe(`Results: ${join(io.cwd, `${id}.optimized.jsonl`)}\n`)
@@ -595,7 +595,7 @@ describe('outbound --list', () => {
     expect(r.code).toBe(2)
     expect(r.stderr).toBe(`Error: ${out} already exists.\nMove it, or add --force to replace it.\n`)
     expect(readFileSync(out, 'utf8')).toBe('keep me\n')
-    expect(requests('/messages/optimize/batch')).toEqual([])
+    expect(requests('/messages/outbound/batch')).toEqual([])
     // --json writes no file, and --no-wait writes none yet: neither is refused.
     expect((await cli(io, 'outbound', '--list', list, '--json')).code).toBe(0)
     expect((await cli(io, 'outbound', '--list', list, '--no-wait')).code).toBe(0)
@@ -644,7 +644,7 @@ describe('outbound --list', () => {
     const r = await cli(io, 'outbound', '--list', list)
     expect(r.code).toBe(2)
     expect(r.stderr).toBe(`Error: A batch takes at most 500 messages, and ${list} has 501.\nSplit the list into files of 500 or fewer, and run each one.\n`)
-    expect(requests('/messages/optimize/batch')).toEqual([])
+    expect(requests('/messages/outbound/batch')).toEqual([])
     writeFileSync(list, Array.from({ length: 500 }, (_, i) => JSON.stringify({ message: `m${i}` })).join('\n'))
     expect((await cli(io, 'outbound', '--list', list, '--no-wait')).code).toBe(0)
   })
@@ -679,7 +679,7 @@ describe('outbound --list', () => {
     expect(one.json).toMatchObject({ ok: true, file, result: { message: 'better: message\na\n' } })
     expect((await cli(io, 'outbound', file, '--list', file)).code).toBe(2)
     expect((await cli(io, 'outbound', file, '--no-wait')).code).toBe(2)
-    expect(requests('/messages/optimize/batch')).toEqual([])
+    expect(requests('/messages/outbound/batch')).toEqual([])
   })
 
   it('parses and writes CSV: quotes, commas, line breaks, CRLF and a BOM', () => {
@@ -702,7 +702,7 @@ describe('feedback and sent', () => {
     writeFileSync(text, 'Hi Dana, as sent')
     const r = await cli(io, 'feedback', KNOWN_RUN, '--evidence', 'did_it_myself', '--outcome', 'used_with_edits', '--sent-text', text, '--comment', 'Too formal')
     expect(r.code).toBe(0)
-    expect(sentBody(`/api/platform/v1/messages/optimize/runs/${KNOWN_RUN}/feedback`)).toEqual({
+    expect(sentBody(`/api/platform/v1/messages/outbound/runs/${KNOWN_RUN}/feedback`)).toEqual({
       evidence: 'did_it_myself',
       sent_text: 'Hi Dana, as sent',
       comment: 'Too formal',
@@ -863,14 +863,14 @@ describe('feedback and sent', () => {
     expect((await cli(io, 'search', emoji(5000))).code).toBe(0)
     // The mock counts the same way, so a body the server would refuse is refused there too.
     const post = (path: string, body: unknown) => fetch(`${server!.url}/api/platform/v1${path}`, { method: 'POST', headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.status)
-    expect(await post(`/messages/optimize/runs/${KNOWN_RUN}/feedback`, { evidence: 'inferred', comment: emoji(1001) })).toBe(400)
-    expect(await post(`/messages/optimize/runs/${KNOWN_RUN}/feedback`, { evidence: 'inferred', comment: emoji(1000) })).toBe(200)
+    expect(await post(`/messages/outbound/runs/${KNOWN_RUN}/feedback`, { evidence: 'inferred', comment: emoji(1001) })).toBe(400)
+    expect(await post(`/messages/outbound/runs/${KNOWN_RUN}/feedback`, { evidence: 'inferred', comment: emoji(1000) })).toBe(200)
     expect(await post('/search/query', { query: emoji(5001) })).toBe(400)
     expect(await post('/search/query', { query: emoji(5000) })).toBe(200)
     const item = { run_id: KNOWN_RUN, provider: 'other', channel: 'email', sent_as: 'returned', sent_at: new Date().toISOString() }
     expect(await post('/messages/report_send', { items: [{ ...item, provider_send_id: emoji(129) }] })).toBe(400)
     expect(await post('/messages/report_send', { items: [{ ...item, provider_send_id: emoji(128) }] })).toBe(200)
-    expect(await post('/messages/optimize/batch', { items: [{ message: emoji(5001) }] })).toBe(400)
+    expect(await post('/messages/outbound/batch', { items: [{ message: emoji(5001) }] })).toBe(400)
   })
 
   it('--sent-at needs an uppercase T and Z, as the server does; the mock refuses lowercase too', async () => {
@@ -906,14 +906,14 @@ describe('feedback and sent', () => {
     expect((await post('/messages/report_send', { items: [] }))?.status).toBe(400)
     expect((await post('/messages/report_send', { items: Array.from({ length: 101 }, () => ({ ...item, provider_send_id: 'x' })) }))?.status).toBe(400)
     // feedback: evidence, and one of the rest.
-    expect((await post(`/messages/optimize/runs/${KNOWN_RUN}/feedback`, { outcome: 'used' }))?.status).toBe(400)
-    expect((await post(`/messages/optimize/runs/${KNOWN_RUN}/feedback`, { evidence: 'inferred' }))?.status).toBe(400)
+    expect((await post(`/messages/outbound/runs/${KNOWN_RUN}/feedback`, { outcome: 'used' }))?.status).toBe(400)
+    expect((await post(`/messages/outbound/runs/${KNOWN_RUN}/feedback`, { evidence: 'inferred' }))?.status).toBe(400)
     // search: a query, and a limit that is a positive whole number.
     expect((await post('/search/query', { answer: true }))?.status).toBe(400)
     expect((await post('/search/query', { query: 'x', limit: 0 }))?.status).toBe(400)
     // batch: strict keys at every level, the 500 cap, enums, ids, and context limits.
     const ok = { message: 'a' }
-    const batch = (body: unknown) => post('/messages/optimize/batch', body)
+    const batch = (body: unknown) => post('/messages/outbound/batch', body)
     expect((await batch({ items: [ok], extra: 1 }))?.status).toBe(400)
     expect((await batch({ items: [{ ...ok, typo: 1 }] }))?.status).toBe(400)
     expect((await batch({ items: [] }))?.status).toBe(400)

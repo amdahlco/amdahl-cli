@@ -1,7 +1,7 @@
 // src/commands/optimize.ts
 //
 // `amdahl outbound` (old name: `amdahl optimize`): rewrite messages through
-// POST /api/platform/v1/messages/optimize.
+// POST /api/platform/v1/messages/outbound.
 // Each file (or `-` for stdin) runs on its own, one after another, with no
 // retry and a 180 s timeout. A result of `ok: false` (the optimizer was
 // unreachable or unconfigured) is not a rewrite: it prints the reason and the
@@ -347,7 +347,7 @@ export async function optimizeOne(ctx: Ctx, credential: Credential, message: str
   const controller = new AbortController()
   try {
     return await withTimeout(
-      apiClient(ctx, credential).request<Record<string, unknown>>('/api/platform/v1/messages/optimize', {
+      apiClient(ctx, credential).request<Record<string, unknown>>('/api/platform/v1/messages/outbound', {
         method: 'POST',
         body: { message, ...base },
         signal: controller.signal,

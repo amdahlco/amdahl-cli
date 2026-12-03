@@ -38,7 +38,7 @@ const write = (io: FakeIo, name: string, text: string) => {
   writeFileSync(path, text)
   return path
 }
-const promptBodies = () => server!.log.filter((l) => l.path === '/api/platform/v1/messages/optimize_prompt' && l.method === 'POST').map((l) => JSON.parse(l.body))
+const promptBodies = () => server!.log.filter((l) => l.path === '/api/platform/v1/messages/outbound_prompt' && l.method === 'POST').map((l) => JSON.parse(l.body))
 const flat = (text: string) => text.replace(/\s+/g, ' ')
 
 describe('S13: a timed-out Outbound run drops its request', () => {

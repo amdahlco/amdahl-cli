@@ -598,7 +598,7 @@ describe('bare amdahl: this terminal', () => {
     expect(PASTE_PROMPT).toBe('Paste an email or LinkedIn message, then press Enter on an empty line:')
     expect(r.stdout).toBe(`${TITLE}${NEW}✓ Signed in · Acme\nbetter: Hi Sam,\n\nQuick question about Q3.\n`)
     expect(r.stderr).toBe(`Opening your browser…\n${HINT}${ERASE}${REWRITING}${VERSION_RULE}\nRun: r1\nSent it? amdahl sent r1\nOr say how it went: amdahl feedback r1\n${NEXT_TIME}`)
-    const bodies = server!.log.filter((l) => l.path.endsWith('/messages/optimize')).map((l) => JSON.parse(l.body))
+    const bodies = server!.log.filter((l) => l.path.endsWith('/messages/outbound')).map((l) => JSON.parse(l.body))
     expect(bodies).toEqual([{ message: 'Hi Sam,\n\nQuick question about Q3.' }])
   })
 
@@ -637,7 +637,7 @@ describe('bare amdahl: this terminal', () => {
     io.answers.push('4', '')
     const r = await cli(io)
     expect(r.code).toBe(0)
-    expect(server!.log.filter((l) => l.path.endsWith('/messages/optimize'))).toEqual([])
+    expect(server!.log.filter((l) => l.path.endsWith('/messages/outbound'))).toEqual([])
     expect(r.stderr).toBe(`Nothing pasted, so nothing was sent.\n${NEXT_TIME}`)
   })
 

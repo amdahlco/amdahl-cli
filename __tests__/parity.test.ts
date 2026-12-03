@@ -57,7 +57,7 @@ describe('grade', () => {
     const draft = write(io, 'draft.md', 'Hi Jordan, saw Corvid shipped SSO. Worth 15 minutes?')
     const r = await cli(io, 'grade', draft, '--evidence', 'workspace', '--channel', 'email')
     expect(r.code).toBe(0)
-    expect(sentBody('/api/platform/v1/messages/optimize')).toEqual({ mode: 'grade', message: 'Hi Jordan, saw Corvid shipped SSO. Worth 15 minutes?', channel: 'email', evidence: 'workspace' })
+    expect(sentBody('/api/platform/v1/messages/outbound')).toEqual({ mode: 'grade', message: 'Hi Jordan, saw Corvid shipped SSO. Worth 15 minutes?', channel: 'email', evidence: 'workspace' })
     expect(r.stdout).toBe(
       [
         'Grade 4.2 of 5: 4 of 5 lines passed.',
@@ -132,7 +132,7 @@ describe('grade', () => {
     const io = await signedIn()
     io.stdinText = 'Piped message'
     expect((await cli(io, 'grade', '-')).code).toBe(0)
-    expect(sentBody('/api/platform/v1/messages/optimize').message).toBe('Piped message')
+    expect(sentBody('/api/platform/v1/messages/outbound').message).toBe('Piped message')
     const before = server!.log.length
     io.stdinText = '  \n'
     const empty = await cli(io, 'grade', '-')
@@ -148,7 +148,7 @@ describe('grade', () => {
     const io = await signedIn()
     io.answers = ['Pasted message']
     expect((await cli(io, 'grade')).code).toBe(0)
-    expect(sentBody('/api/platform/v1/messages/optimize').message).toBe('Pasted message')
+    expect(sentBody('/api/platform/v1/messages/outbound').message).toBe('Pasted message')
     const agent = fakeIo({ ...io.env, CLAUDECODE: '1' }, io.homedir)
     const r = await cli(agent, 'grade')
     expect(r).toMatchObject({ code: 2 })
@@ -173,8 +173,8 @@ describe('prompt', () => {
     const file = write(io, 'prompt.md', PROMPT)
     const r = await cli(io, 'prompt', file)
     expect(r.code).toBe(0)
-    expect(sentBody('/api/platform/v1/messages/optimize_prompt')).toEqual({ prompt: PROMPT })
-    expect(requests(`/optimize_prompt/${PROMPT_RUN}`)).toHaveLength(3)
+    expect(sentBody('/api/platform/v1/messages/outbound_prompt')).toEqual({ prompt: PROMPT })
+    expect(requests(`/outbound_prompt/${PROMPT_RUN}`)).toHaveLength(3)
     expect(r.stdout).toBe('Write a first-touch email to a Head of Platform. Name what they shipped, then ask for 15 minutes.\n')
     const err = flat(r.stderr)
     expect(err).toContain(`run ${PROMPT_RUN}`)
@@ -198,7 +198,7 @@ describe('prompt', () => {
     const io = await signedIn()
     const grade = await cli(io, 'prompt', write(io, 'p.md', PROMPT), '--mode', 'grade')
     expect(grade.code).toBe(0)
-    expect(sentBody('/api/platform/v1/messages/optimize_prompt')).toEqual({ prompt: PROMPT, mode: 'grade' })
+    expect(sentBody('/api/platform/v1/messages/outbound_prompt')).toEqual({ prompt: PROMPT, mode: 'grade' })
     // The coverage is in the headline (QA 0.5.1 N9), so the note under the lines is not repeated.
     expect(flat(grade.stdout)).toContain('Prompt grade: 3.4 of 5, over 4 emails, 1 passing the bar of 4.2, on 1 of the 2 lines.')
     expect(grade.stdout).toContain('Lines, over the emails: Clear ask 2 of 2, Grounding not evaluated.')
@@ -238,7 +238,7 @@ describe('prompt', () => {
     const context = write(io, 'c.json', JSON.stringify({ facts: ['We automate provisioning.'] }))
     const r = await cli(io, 'prompt', write(io, 'p.md', PROMPT), '--recipients', recipients, '--context', context, '--channel', 'email')
     expect(r.code).toBe(0)
-    expect(sentBody('/api/platform/v1/messages/optimize_prompt')).toMatchObject({
+    expect(sentBody('/api/platform/v1/messages/outbound_prompt')).toMatchObject({
       channel: 'email', context: { facts: ['We automate provisioning.'] },
       recipients: [{ recipient: { company: 'Helix' } }, { recipient: { name: 'Jordan Lee', company: 'Corvid' }, label: 'Jordan' }],
     })
@@ -261,14 +261,14 @@ describe('prompt', () => {
     expect((await cli(io, 'prompt', write(io, 'p7.md', PROMPT), '--mode', 'tune')).code).toBe(2)
     expect((await cli(io, 'prompt', write(io, 'e.md', ' \n'))).stderr).toContain('is empty')
     // Every refusal above came before any request: only the accepted grade run reached the server.
-    expect(server!.log.slice(before).map((l) => `${l.method} ${l.path.replace(PROMPT_RUN, ':id')}`)).toEqual(['POST /api/platform/v1/messages/optimize_prompt', 'GET /api/platform/v1/messages/optimize_prompt/:id', 'GET /api/platform/v1/messages/optimize_prompt/:id'])
+    expect(server!.log.slice(before).map((l) => `${l.method} ${l.path.replace(PROMPT_RUN, ':id')}`)).toEqual(['POST /api/platform/v1/messages/outbound_prompt', 'GET /api/platform/v1/messages/outbound_prompt/:id', 'GET /api/platform/v1/messages/outbound_prompt/:id'])
   })
 
   it('--no-wait starts it and prints how to read it; --run <id> reads it later; a run that is still going says so', async () => {
     const io = await signedIn({ promptPolls: 1 })
     const started = await cli(io, 'prompt', write(io, 'p.md', PROMPT), '--no-wait')
     expect(started.code).toBe(0)
-    expect(requests(`/optimize_prompt/${PROMPT_RUN}`)).toHaveLength(0)
+    expect(requests(`/outbound_prompt/${PROMPT_RUN}`)).toHaveLength(0)
     expect(started.stderr).toContain(`Read it later:\n  amdahl prompt --run ${PROMPT_RUN}`)
     const going = await cli(io, 'prompt', '--run', PROMPT_RUN, '--no-wait')
     expect(going.code).toBe(1)
@@ -297,10 +297,10 @@ describe('prompt', () => {
     const io = await signedIn()
     io.stdinText = PROMPT
     expect((await cli(io, 'prompt', '-', '--no-wait')).code).toBe(0)
-    expect(sentBody('/api/platform/v1/messages/optimize_prompt').prompt).toBe(PROMPT)
+    expect(sentBody('/api/platform/v1/messages/outbound_prompt').prompt).toBe(PROMPT)
     io.answers = ['', PROMPT + ' Paste', '', '']
     expect((await cli(io, 'prompt', '--no-wait')).code).toBe(0)
-    expect(sentBody('/api/platform/v1/messages/optimize_prompt').prompt).toBe(PROMPT + ' Paste')
+    expect(sentBody('/api/platform/v1/messages/outbound_prompt').prompt).toBe(PROMPT + ' Paste')
   })
 })
 
@@ -692,12 +692,12 @@ describe('sent and feedback ask at a terminal', () => {
     const r = await cli(io, 'feedback', KNOWN_RUN)
     expect(r.code).toBe(0)
     expect(io.prompts).toHaveLength(2)
-    expect(sentBody(`/api/platform/v1/messages/optimize/runs/${KNOWN_RUN}/feedback`)).toEqual({ evidence: 'did_it_myself', outcome: 'used_with_edits' })
+    expect(sentBody(`/api/platform/v1/messages/outbound/runs/${KNOWN_RUN}/feedback`)).toEqual({ evidence: 'did_it_myself', outcome: 'used_with_edits' })
     io.prompts.length = 0
     io.answers = ['2']
     expect((await cli(io, 'feedback', KNOWN_RUN, '--outcome', 'used')).code).toBe(0)
     expect(io.prompts).toHaveLength(1)
-    expect(sentBody(`/api/platform/v1/messages/optimize/runs/${KNOWN_RUN}/feedback`)).toEqual({ evidence: 'reported_to_me', outcome: 'used' })
+    expect(sentBody(`/api/platform/v1/messages/outbound/runs/${KNOWN_RUN}/feedback`)).toEqual({ evidence: 'reported_to_me', outcome: 'used' })
     io.prompts.length = 0
     io.answers = []
     expect((await cli(io, 'feedback', KNOWN_RUN, '--evidence', 'inferred', '--comment', 'ok')).code).toBe(0)
@@ -751,7 +751,7 @@ describe('limits checked before a request', () => {
     expect((await cli(io, 'grade', write(io, 'ok.txt', 'x'.repeat(10_000)))).code).toBe(0)
   })
 
-  it('the strict mock refuses an optimize_prompt body the server refuses: triggers, an over-long key, a bad sender', () => {
+  it('the strict mock refuses an outbound_prompt body the server refuses: triggers, an over-long key, a bad sender', () => {
     expect(promptProblems({ prompt: 'p', context: { facts: ['f'] } })).toEqual([])
     expect(promptProblems({ prompt: 'p', context: { triggers: [] } })[0]).toContain("Unrecognized key(s) in object: 'triggers'")
     expect(promptProblems({ prompt: 'p', context: { facts: Array.from({ length: 11 }, () => 'f') } })[0]).toContain('at most 10 element(s)')
@@ -853,7 +853,7 @@ describe('review fixes from the QA round', () => {
   it('prompt --run --no-wait reads at once, without wait_ms; waiting reads send it', async () => {
     const io = await signedIn({ promptPolls: 0 })
     await cli(io, 'prompt', write(io, 'p.md', PROMPT), '--no-wait')
-    const reads = () => server!.log.filter((l) => l.method === 'GET' && l.path.includes('/optimize_prompt/'))
+    const reads = () => server!.log.filter((l) => l.method === 'GET' && l.path.includes('/outbound_prompt/'))
     expect(reads()).toHaveLength(0)
     expect((await cli(io, 'prompt', '--run', PROMPT_RUN, '--no-wait')).code).toBe(0)
     expect(reads()).toHaveLength(1)

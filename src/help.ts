@@ -78,8 +78,7 @@ what Amdahl changed and why, sentence by sentence. The reasons are documented
 in the cookbook, https://github.com/amdahlco/amdahl-cookbook, in
 prompts/agent-platform/optimize-reasons.md.
 
-One message is one Outbound run, and a list is one Outbound batch. The old name
-of this command, amdahl optimize, still works.
+One message is one Outbound run, and a list is one Outbound batch.
 
   --channel email|linkedin     What the message is. Left out, it is inferred.
   --evidence off|workspace     "workspace" also evaluates each claim against
@@ -507,11 +506,10 @@ research id). It goes to the Amdahl team with your comment, and not the message
 or the question. --email-ok says they may email you about it (--no-email-ok
 says they may not). Until the server accepts a browser sign-in, a rating needs
 an API key. The surfaces are outbound, search, research, grade, lead_list and
-other; optimize, the old word for outbound, still works. It does not mix with
---evidence, --outcome or --sent-text: run the command once for each. To be asked
-"Was this useful?" after each Outbound run, search or research result at a
-terminal, set feedbackPrompt to true in config.json, or
-AMDAHL_FEEDBACK_PROMPT=1.
+other. It does not mix with --evidence, --outcome or --sent-text: run the
+command once for each. To be asked "Was this useful?" after each Outbound run,
+search or research result at a terminal, set feedbackPrompt to true in
+config.json, or AMDAHL_FEEDBACK_PROMPT=1.
 ${GLOBAL}`,
 
   sent: `Usage: amdahl sent <run-id> --provider <provider> --channel <channel>
@@ -568,8 +566,7 @@ is printed once. It needs your own sign-in.
 
   --name <name>    What to call the key. Required.
   --preset <kind>  outbound (default): search, reads, and writing and grading
-                   messages. Changes no workspace settings or data. Its old
-                   name, optimize, still works.
+                   messages. Changes no workspace settings or data.
                    read-only: search and reads, no changes.
                    agent: outbound, plus research and paid web search, and it
                    can change and delete workspace settings, context, evals

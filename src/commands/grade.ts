@@ -1,7 +1,7 @@
 // src/commands/grade.ts
 //
 // `amdahl grade <file|->`: grade a draft without rewriting it, through
-// POST /api/platform/v1/messages/optimize with `mode: "grade"`. The result has
+// POST /api/platform/v1/messages/outbound with `mode: "grade"`. The result has
 // no message: only `grade` (five rubric lines, a 1 to 5 score with `passed`
 // and `total` beside it) and `disclosures`.
 //

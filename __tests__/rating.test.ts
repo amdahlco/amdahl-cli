@@ -25,7 +25,7 @@ async function withKey(env: Record<string, string> = {}): Promise<FakeIo> {
 }
 
 const ratings = () => server!.log.filter((l) => l.path === '/api/platform/v1/feedback').map((l) => JSON.parse(l.body))
-const outcomes = () => server!.log.filter((l) => l.path.endsWith('/feedback') && l.path.includes('/messages/optimize/runs/'))
+const outcomes = () => server!.log.filter((l) => l.path.endsWith('/feedback') && l.path.includes('/messages/outbound/runs/'))
 
 describe('amdahl feedback --rating', () => {
   it('sends a rating as the CLI, for the key owner, with its version, and needs no --evidence', async () => {

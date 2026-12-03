@@ -27,7 +27,7 @@ async function signedIn(options: MockOptions = {}): Promise<FakeIo> {
 }
 
 const requests = (suffix: string) => server!.log.filter((l) => l.path.endsWith(suffix))
-const batchRequests = () => server!.log.filter((l) => l.path === '/api/platform/v1/messages/optimize/batch')
+const batchRequests = () => server!.log.filter((l) => l.path === '/api/platform/v1/messages/outbound/batch')
 
 // The console's own scenario: five leads, one with no LinkedIn URL, one with no email, one that fails.
 const LIST = [

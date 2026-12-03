@@ -2,7 +2,7 @@
 //
 // What happened to a message after `amdahl outbound` returned it.
 //
-// `amdahl feedback <run-id>` posts to POST /messages/optimize/runs/:id/feedback:
+// `amdahl feedback <run-id>` posts to POST /messages/outbound/runs/:id/feedback:
 // the text actually sent (`--sent-text <file>`, `-` for stdin), the sender's
 // words about it (`--comment`), what happened to it (`--outcome`) and how the
 // caller knows (`--evidence`, required). Amdahl learns the sender's preferences
@@ -181,7 +181,7 @@ export async function feedback(ctx: Ctx, args: string[]): Promise<number> {
 
   const credential = await resolveCredential(ctx)
   const result = await call(() =>
-    apiClient(ctx, credential).request<Record<string, unknown>>(`${PLATFORM}/messages/optimize/runs/${encodeURIComponent(id)}/feedback`, {
+    apiClient(ctx, credential).request<Record<string, unknown>>(`${PLATFORM}/messages/outbound/runs/${encodeURIComponent(id)}/feedback`, {
       method: 'POST',
       body,
     })

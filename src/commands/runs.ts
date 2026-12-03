@@ -6,7 +6,7 @@
 // an AI client are not in it; `amdahl run <id>` opens any run the person made,
 // wherever it was made.
 //
-// `amdahl run <id>`: one run, read from GET /messages/optimize/runs/:id
+// `amdahl run <id>`: one run, read from GET /messages/outbound/runs/:id
 // (`messages.get_run`): the draft the person sent and the message Amdahl
 // returned, one above the other, and what the message left out. Only the person
 // who made a run can read it; anyone else's id, another workspace's and an
@@ -144,7 +144,7 @@ export async function run(ctx: Ctx, args: string[]): Promise<number> {
   const credential = await resolveCredential(ctx)
   let result: Record<string, unknown>
   try {
-    result = await call(() => apiClient(ctx, credential).request<Record<string, unknown>>(`${PLATFORM}/messages/optimize/runs/${encodeURIComponent(id)}`))
+    result = await call(() => apiClient(ctx, credential).request<Record<string, unknown>>(`${PLATFORM}/messages/outbound/runs/${encodeURIComponent(id)}`))
   } catch (err) {
     if (err instanceof CliError && (err.code === 'not_found' || err.code === 'http_404')) {
       throw new CliError(err.code, `No run ${id} from you in this workspace.`, err.exit, `Only the person who made a run can open it. ${amdahlCommand('runs')} lists the ones this computer made.`)

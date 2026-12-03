@@ -2,7 +2,7 @@
 // requests, stdout and exit code, with one more line on stderr that names the new
 // command. All against the mock server.
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { COMMAND_OPTIONS, parseCommandLine } from '../src/args'
@@ -57,7 +57,7 @@ describe('amdahl outbound', () => {
     expect(r.stdout).toBe('better: Hi Dana\n')
     expect(r.stderr).toContain('Run: r1\n')
     expect(r.stderr).not.toContain('optimize')
-    expect(sent()).toContainEqual({ method: 'POST', path: '/api/platform/v1/messages/optimize', body: JSON.stringify({ message: 'Hi Dana', channel: 'email' }) })
+    expect(sent()).toContainEqual({ method: 'POST', path: '/api/platform/v1/messages/outbound', body: JSON.stringify({ message: 'Hi Dana', channel: 'email' }) })
   })
 
   it('takes the flags amdahl optimize took', () => {
@@ -121,6 +121,48 @@ describe('amdahl optimize, the old name', () => {
   it('names the command the way it was started: npx -y amdahl outbound under npx', async () => {
     const old = await under('optimize', (io) => [draft(io)], {}, { npm_command: 'exec' })
     expect(old.stderr.split('\n')[0]).toBe('`optimize` is now `npx -y amdahl outbound`. The old name still works.')
+  })
+})
+
+describe('the paths the CLI sends', () => {
+  const paths = () => sent().map((q) => `${q.method} ${q.path.replace(/\?.*$/, '')}`)
+
+  it('amdahl optimize, the old name, still works, and calls only the Outbound paths', async () => {
+    const io = await withKey({ optimizeResult: { ok: true, message: 'm', run_id: KNOWN_RUN } })
+    const one = await cli(io, 'optimize', write(io, 'draft.md', 'Hi Dana'))
+    expect(one.code).toBe(0)
+    expect(one.stdout).toBe('m\n')
+    expect((await cli(io, 'optimize', '--list', write(io, 'drafts.csv', 'message\nHi Dana\n'))).code).toBe(0)
+    expect((await cli(io, 'run', KNOWN_RUN)).code).toBe(0)
+    expect((await cli(io, 'feedback', KNOWN_RUN, '--evidence', 'inferred', '--outcome', 'used')).code).toBe(0)
+    const messages = paths().filter((p) => p.includes('/messages/'))
+    expect(messages).toContain('POST /api/platform/v1/messages/outbound')
+    expect(messages).toContain('POST /api/platform/v1/messages/outbound/batch')
+    expect(messages.some((p) => p.startsWith('GET /api/platform/v1/messages/outbound/batches/'))).toBe(true)
+    expect(messages).toContain(`GET /api/platform/v1/messages/outbound/runs/${KNOWN_RUN}`)
+    expect(messages).toContain(`POST /api/platform/v1/messages/outbound/runs/${KNOWN_RUN}/feedback`)
+    expect(messages.filter((p) => p.includes('optimize'))).toEqual([])
+  })
+
+  it('help names only outbound, and the help of the old name is the help of outbound', async () => {
+    const help = async (...argv: string[]) => (await cli(fakeIo(), ...argv)).stdout
+    const outbound = await help('outbound', '--help')
+    expect(outbound).toContain('Usage: amdahl outbound ')
+    expect(await help('optimize', '--help')).toBe(outbound)
+    expect(await help('help', 'optimize')).toBe(outbound)
+    for (const text of [outbound, await help('--help'), await help('keys', 'create', '--help'), await help('feedback', '--help')]) {
+      expect(text).not.toMatch(/amdahl optimize\b|--preset optimize|--surface optimize|old (name|word)/)
+      expect(text).not.toMatch(/^\s+optimize\b/m)
+    }
+  })
+
+  // The server still answers the old paths, as deprecated ones, so a leftover would not fail in production.
+  it('no source file names an old message path or an old tool', () => {
+    const src = join(__dirname, '..', 'src')
+    const old = /messages\\?\/optimize|\boptimize_(message|prompt)/
+    const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.ts'))
+    expect(files.length).toBeGreaterThan(20)
+    expect(files.filter((f) => old.test(readFileSync(join(src, f), 'utf8')))).toEqual([])
   })
 })
 

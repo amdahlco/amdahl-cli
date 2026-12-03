@@ -62,8 +62,7 @@ Commands:
            [--evidence off|workspace] [--on-unsupported flag|remove]
            [--tries] [--context <file.json>]
            --json prints {ok, file, result}: the message is .result.message
-           and the run id is .result.run_id. Its old name, optimize, still
-           works.
+           and the run id is .result.run_id.
   outbound --list <file.csv|file.jsonl> [--no-wait] [--batch <id>] [--force]
            [--for <tool>] [the outbound flags above, for every message]
            A CSV needs a message column, and may have item_id, channel,

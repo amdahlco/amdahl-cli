@@ -156,7 +156,7 @@ describe('outbound', () => {
     expect(r.code).toBe(0)
     expect(r.json).toHaveLength(2)
     expect(r.json[1]).toMatchObject({ ok: true, file: join(dir, 'b.md'), result: { message: 'better: second draft' } })
-    const bodies = server!.log.filter((l) => l.path.endsWith('/messages/optimize')).map((l) => JSON.parse(l.body))
+    const bodies = server!.log.filter((l) => l.path.endsWith('/messages/outbound')).map((l) => JSON.parse(l.body))
     expect(bodies[0]).toEqual({ message: 'first draft', include_tries: true, context: { rules: ['be brief'], voice_examples: [], facts: [] } })
   })
 
@@ -264,7 +264,7 @@ describe('outbound', () => {
     const io = await loggedIn()
     writeFileSync(join(io.homedir, 'a.md'), 'draft')
     expect((await cli(io, 'outbound', join(io.homedir, 'a.md'))).code).toBe(0)
-    expect(server!.log.some((l) => l.path.endsWith('/messages/optimize'))).toBe(true)
+    expect(server!.log.some((l) => l.path.endsWith('/messages/outbound'))).toBe(true)
     expect(server!.log.some((l) => l.path === '/oauth/token')).toBe(true)
     // The browser, not the CLI, opens the authorize page.
     const fromCli = server!.log.filter((l) => !l.path.startsWith('/oauth/authorize'))
@@ -448,7 +448,7 @@ describe('outbound', () => {
     expect(r.stderr).toContain('Give a message file, or pipe the message on stdin.')
     expect(io.prompts).toEqual([])
     expect(io.opened).toEqual([])
-    expect(server.log.filter((l) => l.path.endsWith('/messages/optimize'))).toEqual([])
+    expect(server.log.filter((l) => l.path.endsWith('/messages/outbound'))).toEqual([])
   })
 })
 
@@ -465,7 +465,7 @@ describe('outbound with no file at a terminal', () => {
     expect(r.stderr).toBe(
       `Amdahl is rewriting it. This can take a minute.\n${VERSION_RULE}\nNext time: npx -y amdahl outbound draft.txt,\nor pbpaste | npx -y amdahl outbound -\n`
     )
-    const bodies = server!.log.filter((l) => l.path.endsWith('/messages/optimize')).map((l) => JSON.parse(l.body))
+    const bodies = server!.log.filter((l) => l.path.endsWith('/messages/outbound')).map((l) => JSON.parse(l.body))
     expect(bodies).toEqual([{ message: 'Hi Sam,\n\nLong draft.', channel: 'linkedin' }])
   })
 
@@ -499,7 +499,7 @@ describe('outbound with no file at a terminal', () => {
     expect(r).toMatchObject({ code: 0, stdout: '', stderr: 'Nothing pasted, so nothing was sent.\nNext time: amdahl outbound draft.txt\n' })
     io.answers.push(null)
     expect(await cli(io, 'outbound')).toMatchObject({ code: 130, stderr: 'Stopped. Nothing changed.\n' })
-    expect(server!.log.filter((l) => l.path.endsWith('/messages/optimize'))).toEqual([])
+    expect(server!.log.filter((l) => l.path.endsWith('/messages/outbound'))).toEqual([])
   })
 
   it('with --json: the same JSON as a file run, and no extra lines', async () => {

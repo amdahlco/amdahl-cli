@@ -21,7 +21,7 @@ afterEach(async () => {
 
 const FIRST_NAME = 'Greet the reader with {{first_name}} so the sequencer fills it in.'
 const NO_DATE = 'Do not name the date or day of an earlier email: the send dates are not set yet.'
-const OPTIMIZE = '/api/platform/v1/messages/optimize'
+const OPTIMIZE = '/api/platform/v1/messages/outbound'
 const DAY = '2026-11-18'
 
 type Answer = Record<string, unknown>

@@ -121,7 +121,7 @@ describe('a refused credential: a plain sentence, and the same code and hint as 
     // --json: the server's code and no hint, as in 0.4.0 (an agent branches on `code`); only the message is plain.
     const json = await cli(io, 'outbound', draft, '--json')
     expect(json.json).toEqual({ ok: false, error: { code: 'forbidden', message: scope('write messages') } })
-    expect(requests('/messages/optimize').length).toBeGreaterThan(0)
+    expect(requests('/messages/outbound').length).toBeGreaterThan(0)
   })
 
   it('names the scopes the server lists in error.details.missing_scopes, and asks for an agent key when research needs it', async () => {
@@ -186,7 +186,7 @@ describe('a file that is not there', () => {
     expect((await cli(io, 'feedback', KNOWN_RUN, '--evidence', 'inferred', '--sent-text', missing)).stderr).toBe(`Error: Can't find ${missing}.\n`)
     expect((await cli(io, 'sent', KNOWN_RUN, '--provider', 'other', '--channel', 'email', '--sent-as', 'edited', '--provider-send-id', 'x', '--sent-text', missing)).stderr).toBe(`Error: Can't find ${missing}.\n`)
     // Nothing is sent for a file that is not there, and a bad context is a different message.
-    expect(requests('/messages/optimize')).toEqual([])
+    expect(requests('/messages/outbound')).toEqual([])
     writeFileSync(join(io.homedir, 'bad.json'), '{nope')
     expect((await cli(io, 'outbound', draft, '--context', join(io.homedir, 'bad.json'))).stderr).toContain('is not valid JSON')
   })
@@ -583,7 +583,7 @@ describe('the help says what the server allows and what the CLI guards', () => {
 })
 
 describe('list and draft files in other encodings (QA 1117 S7)', () => {
-  const batchBody = () => JSON.parse(server!.log.filter((l) => l.path === '/api/platform/v1/messages/optimize/batch').at(-1)?.body ?? '{}')
+  const batchBody = () => JSON.parse(server!.log.filter((l) => l.path === '/api/platform/v1/messages/outbound/batch').at(-1)?.body ?? '{}')
 
   it.each<[string, Buffer]>([
     ['Windows-1252', Buffer.from('message\nHi Zo\xeb, we help S\xe3o Paulo teams\n', 'latin1')],
@@ -598,7 +598,7 @@ describe('list and draft files in other encodings (QA 1117 S7)', () => {
       `Error: ${list} isn't UTF-8 text, so names like José or Zoë would arrive garbled. Nothing was sent.\n` +
         'Save it as UTF-8 (in Excel: File > Save As > "CSV UTF-8"), then run the same command again.\n'
     )
-    expect(requests('/messages/optimize/batch')).toHaveLength(0)
+    expect(requests('/messages/outbound/batch')).toHaveLength(0)
   })
 
   it('a draft that is not UTF-8 is refused the same way, and not sent', async () => {
@@ -606,7 +606,7 @@ describe('list and draft files in other encodings (QA 1117 S7)', () => {
     const draft = join(io.cwd, 'd.md')
     writeFileSync(draft, Buffer.from('Hi Zo\xeb\n', 'latin1'))
     expect((await cli(io, 'outbound', draft)).code).toBe(2)
-    expect(requests('/messages/optimize')).toHaveLength(0)
+    expect(requests('/messages/outbound')).toHaveLength(0)
   })
 
   it('a UTF-16 file (Excel "Unicode Text") with tabs is read as it is', async () => {
