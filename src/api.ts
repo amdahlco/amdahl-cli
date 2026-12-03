@@ -128,7 +128,7 @@ export type CreateCliKeyRequestInput =
   | {
       action: 'create'
       name: string
-      /** Omitted when no `--preset` was given: the server picks the default (`mcp_optimize`). */
+      /** Omitted when no `--preset` was given: the server picks the default (Search and Outbound, `mcp_optimize`). */
       bundle_name?: McpKeyBundleName
       expires_in_days: CliKeyExpiresInDays
       /** sha256 hex of the full key. The key itself never leaves the device. */

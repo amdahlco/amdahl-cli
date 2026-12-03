@@ -545,7 +545,7 @@ describe('keys edge cases', () => {
   })
 
   // QA 2026-11-17 C4: with no --preset the request names no bundle, so the
-  // server's default (`mcp_optimize`) applies; it used to be read-only.
+  // server's default (Search and Outbound) applies; it used to be read-only.
   it('leaves the bundle to the server with no --preset, for 90 days', async () => {
     const io = await loggedIn()
     await cli(io, 'keys', 'create', '--name', 'x', '--no-browser', '--json')
@@ -555,7 +555,7 @@ describe('keys edge cases', () => {
     expect(io.opened.filter((u) => u.includes('/cli/approve'))).toEqual([])
   })
 
-  it.each(['outbound', 'optimize'])('--preset %s asks for the mcp_optimize bundle: the new name and the old one', async (preset) => {
+  it.each(['outbound', 'optimize'])('--preset %s asks for the Search and Outbound bundle: the new name and the old one', async (preset) => {
     const io = await loggedIn()
     expect((await cli(io, 'keys', 'create', '--name', 'x', '--preset', preset, '--no-browser', '--json')).code).toBe(0)
     const [req] = [...server!.keyRequests.values()]

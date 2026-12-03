@@ -33,7 +33,7 @@ const offered = (extra: Record<string, unknown> = {}) => ({
 
 /** The scopes of a Customer agent key (`--preset agent`): it can start research. */
 const AGENT_SCOPES = ['data:read', 'connections:read', 'messages:execute', 'conversations:write']
-/** The scopes of `--preset optimize` (the server's `mcp_optimize`): search and optimize, no research. */
+/** The scopes of `--preset optimize` (the server's `mcp_optimize`): Search and Outbound, no research. */
 const OPTIMIZE_SCOPES = ['data:read', 'connections:read', 'messages:execute']
 
 async function withKey(options: Parameters<typeof startMockServer>[0] = {}, atTerminal = false): Promise<FakeIo> {
