@@ -76,7 +76,7 @@ Rewrite an outbound email or LinkedIn message. Each file is one message; "-"
 reads standard input. With no file, at a terminal, paste the message. It shows
 what Amdahl changed and why, sentence by sentence. The reasons are documented
 in the cookbook, https://github.com/amdahlco/amdahl-cookbook, in
-prompts/agent-platform/optimize-reasons.md.
+prompts/agent-platform/outbound-reasons.md.
 
 One message is one Outbound run, and a list is one Outbound batch.
 
