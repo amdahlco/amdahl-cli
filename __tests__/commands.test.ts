@@ -280,7 +280,7 @@ describe('outbound', () => {
     writeFileSync(file, 'draft')
     const sentIt = 'Sent it? amdahl sent r1 --provider <provider> --channel <channel> --sent-as returned --provider-send-id <id>\nOr say how it went: amdahl feedback r1 --evidence did_it_myself --outcome used\n'
     const run = `Tighter opener.\nRun: r1\n${sentIt}`
-    const link = `Tighter opener.\nRun: r1\nFeedback: http://localhost:4000/admin/optimizer/runs/r1\n${sentIt}`
+    const link = `Tighter opener.\nRun: r1\nFeedback: http://localhost:4000/admin/outbound/runs/r1\n${sentIt}`
 
     // Off by default: the run page is internal, so customers see only the id.
     expect((await cli(io, 'outbound', file)).stderr).toBe(run)
@@ -292,7 +292,7 @@ describe('outbound', () => {
 
     io.env.AMDAHL_CONSOLE_URL = 'https://console.example.test/'
     expect((await cli(io, 'outbound', file)).stderr).toContain(
-      'Feedback: https://console.example.test/admin/optimizer/runs/r1\n'
+      'Feedback: https://console.example.test/admin/outbound/runs/r1\n'
     )
     delete io.env.AMDAHL_CONSOLE_URL
     delete io.env.AMDAHL_FEEDBACK_LINK

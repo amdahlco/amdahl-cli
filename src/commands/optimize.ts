@@ -262,7 +262,7 @@ export function feedbackLines(ctx: Ctx, result: Record<string, unknown>): string
   const runId = text(result.run_id)
   if (!runId) return []
   if (!feedbackLinkOn(ctx.io, ctx.config)) return [`Run: ${runId}`]
-  const url = `${consoleUrlFor(ctx.io, ctx.apiUrl)}/admin/optimizer/runs/${encodeURIComponent(runId)}`
+  const url = `${consoleUrlFor(ctx.io, ctx.apiUrl)}/admin/outbound/runs/${encodeURIComponent(runId)}`
   return [`Run: ${runId}`, `Feedback: ${url}`]
 }
 
