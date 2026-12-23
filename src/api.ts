@@ -260,10 +260,10 @@ function parseErrorBody(errorBody: string, statusCode: number): { message: strin
     return { message: fallback }
   }
   if (!parsed || typeof parsed !== 'object') return { message: fallback }
-  // Unwrap one `{data: ...}` envelope. Only a lone `data` key is an envelope;
-  // a `data` beside other keys is a payload riding with the error.
+  // Unwrap one response wrapper `{data: ...}` (see isResponseWrapper); a `data` beside any
+  // other key is a payload riding with the error.
   const inner = (parsed as { data?: unknown }).data
-  if (inner && typeof inner === 'object' && !Array.isArray(inner) && Object.keys(parsed).length === 1) {
+  if (inner && typeof inner === 'object' && !Array.isArray(inner) && isResponseWrapper(parsed)) {
     parsed = inner
   }
   const err = (parsed as { error?: unknown }).error
@@ -287,6 +287,28 @@ function parseErrorBody(errorBody: string, statusCode: number): { message: strin
   }
   const msg = siblingMsg ?? (parsed as { detail?: unknown }).detail
   return { message: typeof msg === 'string' ? msg : fallback, code: flatCode }
+}
+
+/**
+ * Whether `json` is the server's response wrapper, `{data: ...}`: it has `data`, and
+ * every other key is `notices` (the deprecation notices the server adds
+ * beside `data`, e.g. for a field a prompt run ignores). Any other key
+ * beside `data` means `data` is part of the payload, not a response wrapper.
+ */
+function isResponseWrapper(json: unknown): json is { data: unknown; notices?: unknown } {
+  if (!json || typeof json !== 'object' || Array.isArray(json) || !('data' in json)) return false
+  return Object.keys(json).every((key) => key === 'data' || key === 'notices')
+}
+
+/** The `fix` sentence of each notice in a response wrapper's `notices`, skipping any without one. */
+function noticeFixes(notices: unknown): string[] {
+  if (!Array.isArray(notices)) return []
+  const fixes: string[] = []
+  for (const notice of notices) {
+    const fix = notice && typeof notice === 'object' ? (notice as { fix?: unknown }).fix : undefined
+    if (typeof fix === 'string' && fix.trim()) fixes.push(fix)
+  }
+  return fixes
 }
 
 // ── Client ──────────────────────────────────────────────────────────────────
@@ -318,10 +340,12 @@ export interface AmdahlClientConfig {
   token: string
   /** Where the credential came from, so a refusal can say whether a key or a sign-in was refused. */
   source?: string
+  /** Called with the `fix` sentence of each notice beside `data` in a reply. */
+  onNotice?: (fix: string) => void
 }
 
 export function createAmdahlClient(config: AmdahlClientConfig) {
-  const { baseUrl, token, source } = config
+  const { baseUrl, token, source, onNotice } = config
 
   async function request<T>(
     path: string,
@@ -351,15 +375,10 @@ export function createAmdahlClient(config: AmdahlClientConfig) {
     if (toolFailure) {
       throw new AmdahlApiError(toolFailure.message, response.status, path, JSON.stringify(json), toolFailure.code, source)
     }
-    // Unwrap a lone `{data: ...}` envelope; anything else passes through.
-    if (
-      json &&
-      typeof json === 'object' &&
-      !Array.isArray(json) &&
-      'data' in json &&
-      Object.keys(json as Record<string, unknown>).length === 1
-    ) {
-      return (json as { data: T }).data
+    // Unwrap the response wrapper `{data: ...}`, with or without `notices`; anything else passes through.
+    if (isResponseWrapper(json)) {
+      if (onNotice) for (const fix of noticeFixes(json.notices)) onNotice(fix)
+      return json.data as T
     }
     return json as T
   }

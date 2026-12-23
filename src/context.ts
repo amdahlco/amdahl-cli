@@ -10,7 +10,7 @@ import { loadConfig, saveConfig, selectedProfileName, type Config, type Profile 
 import { CliError, EXIT, NETWORK_HINT, exitForHttp, notSignedIn, usageError } from './errors'
 import { PromptCancelled, type Io } from './io'
 import { refreshTokens } from './oauth'
-import type { Output } from './output'
+import { printable, type Output } from './output'
 import { createSecretStore, keychainAccount, type SecretStore } from './secrets'
 
 /** The production API host. */
@@ -170,7 +170,20 @@ async function profileCredential(ctx: Ctx): Promise<Credential> {
 
 /** An API client that sends the credential as `Authorization: Bearer`. */
 export function apiClient(ctx: Ctx, credential: Credential): AmdahlClient {
-  return createAmdahlClient({ baseUrl: ctx.apiUrl, token: credential.token, source: credential.source })
+  return createAmdahlClient({ baseUrl: ctx.apiUrl, token: credential.token, source: credential.source, onNotice: (fix) => printNotice(ctx, fix) })
+}
+
+/** The notice lines each invocation has printed, so a repeated notice prints once. */
+const printedNotices = new WeakMap<Ctx, Set<string>>()
+
+/** Print a server notice's `fix` as one line on stderr (never stdout, so `--json` output stays clean). */
+function printNotice(ctx: Ctx, fix: string): void {
+  const line = `Notice: ${printable(fix.replace(/\s+/g, ' ').trim())}`
+  const printed = printedNotices.get(ctx) ?? new Set<string>()
+  printedNotices.set(ctx, printed)
+  if (printed.has(line)) return
+  printed.add(line)
+  ctx.out.info(line)
 }
 
 /** Pull `details` from a server error body, when it sent any. */
